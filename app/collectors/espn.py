@@ -52,9 +52,17 @@ def _color(team):
 
 
 def collect_scoreboard(con, league, d1: dt.date, d2: dt.date = None):
+    """ESPN solo acepta un día por consulta en fútbol: se recorre día por día."""
+    n, d = 0, d1
+    while d <= (d2 or d1):
+        n += _scoreboard_day(con, league, d)
+        d += dt.timedelta(days=1)
+    return n
+
+
+def _scoreboard_day(con, league, day: dt.date):
     slug = config.LEAGUES[league][1]
-    dates = d1.strftime("%Y%m%d") + (f"-{d2.strftime('%Y%m%d')}" if d2 and d2 != d1 else "")
-    data = _get(f"{slug}/scoreboard", dates=dates, limit=500)
+    data = _get(f"{slug}/scoreboard", dates=day.strftime("%Y%m%d"), limit=200)
     if not data:
         return 0
     n = 0
@@ -157,14 +165,14 @@ def fill_summaries(con, limit=None):
 def backfill(con, start: dt.date, end: dt.date, deadline=None):
     """Histórico por semanas y por liga. Reanudable: guarda hasta dónde llegó cada liga."""
     for lg in config.ACTIVE:
-        d = dt.date.fromisoformat(db.get_meta(con, f"backfill:{lg}") or start.isoformat())
+        d = dt.date.fromisoformat(db.get_meta(con, f"backfill_v2:{lg}") or start.isoformat())
         while d <= end:
             if deadline and time.time() > deadline:
                 log.info("tiempo agotado; el histórico continuará en la siguiente ejecución")
                 return False
             d2 = min(d + dt.timedelta(days=6), end)
             n = collect_scoreboard(con, lg, d, d2)
-            db.set_meta(con, f"backfill:{lg}", (d2 + dt.timedelta(days=1)).isoformat())
+            db.set_meta(con, f"backfill_v2:{lg}", (d2 + dt.timedelta(days=1)).isoformat())
             con.commit()
             log.info("backfill %s %s..%s: %s partidos", lg, d, d2, n)
             d = d2 + dt.timedelta(days=1)
