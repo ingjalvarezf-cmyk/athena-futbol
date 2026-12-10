@@ -1,0 +1,95 @@
+name: Actualizar ATHENA FUTBOL
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+      TIMEZONE: America/Mexico_City
+      ODDS_REGIONS: eu
+      ODDS_REFRESH_HOURS: "20"
+      AUTO_LADDER: "false"
+      DB_PATH: data/futbol.db
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Importar la quiniela oficial (Lotería Nacional)
+        continue-on-error: true
+        run: |
+          python manage.py importar
+          if ! git diff --quiet -- progol.json media_semana.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add progol.json media_semana.json
+            git commit -m "Quiniela oficial importada"
+            git push
+          fi
+
+      - name: Recuperar la base de datos (rama 'datos')
+        run: |
+          mkdir -p data
+          if git fetch --depth 1 origin datos 2>/dev/null; then
+            git show FETCH_HEAD:futbol.db > data/futbol.db
+            echo "Base recuperada: $(du -h data/futbol.db | cut -f1)"
+          else
+            echo "Primera ejecución: se descargará el histórico"
+          fi
+
+      - name: Histórico (las primeras ejecuciones; se reanuda solo)
+        run: python manage.py bootstrap
+
+      - name: Recolectar, liquidar y predecir
+        run: python manage.py cycle --auto
+
+      - name: Recalibrar (una vez al día, madrugada en México)
+        run: |
+          if [ "$(date -u +%H)" = "10" ]; then python manage.py backtest > /dev/null; echo "recalibrado"; fi
+
+      - name: Generar sitio
+        run: python manage.py export site
+
+      - name: Guardar la base de datos (rama 'datos', sin acumular historial)
+        run: |
+          python -c "import sqlite3;c=sqlite3.connect('data/futbol.db');c.execute('PRAGMA wal_checkpoint(TRUNCATE)');c.execute('PRAGMA journal_mode=DELETE');c.close()"
+          rm -rf /tmp/datos && mkdir /tmp/datos && cp data/futbol.db /tmp/datos/ && cd /tmp/datos
+          git init -q && git checkout -q -b datos
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add futbol.db && git commit -qm "datos $(date -u +%Y-%m-%dT%H:%M)"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" datos
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          name: github-pages-${{ github.run_attempt }}
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
