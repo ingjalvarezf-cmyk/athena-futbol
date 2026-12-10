@@ -1,0 +1,45 @@
+{
+ "_instrucciones": "Edita este archivo cada semana desde GitHub (lápiz) con la quiniela de Progol Media Semana: 'concurso', 'cierre' (fecha del último partido, AAAA-MM-DD) y los 9 'partidos' (local y visita). Opcional: 'momios' [L,E,V], 'resultado' (L/E/V), 'presupuesto_por_quiniela' (pesos por quiniela para dobles/triples; 120 = 8 combinaciones).",
+ "presupuesto_por_quiniela": 120,
+ "concurso": 825,
+ "cierre": "2026-12-10",
+ "fuente": "Guía oficial de la Lotería Nacional",
+ "partidos": [
+  {
+   "local": "Guadalajara Femenil",
+   "visita": "Monterrey Femenil"
+  },
+  {
+   "local": "Palmeiras",
+   "visita": "Toluca"
+  },
+  {
+   "local": "Barcelona",
+   "visita": "Manchester City"
+  },
+  {
+   "local": "Manchester United",
+   "visita": "Leipzig"
+  },
+  {
+   "local": "Betis",
+   "visita": "Como"
+  },
+  {
+   "local": "Arsenal",
+   "visita": "Real Madrid"
+  },
+  {
+   "local": "Borussia Dortmund",
+   "visita": "Internazionale"
+  },
+  {
+   "local": "LASK",
+   "visita": "Fenerbahce"
+  },
+  {
+   "local": "PSV",
+   "visita": "Atlético de Madrid"
+  }
+ ]
+}

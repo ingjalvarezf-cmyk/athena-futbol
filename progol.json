@@ -1,0 +1,103 @@
+{
+ "_instrucciones": "Edita este archivo cada semana desde GitHub (lápiz). 'concurso': número del concurso. 'cierre': fecha del último partido (AAAA-MM-DD). 'partidos': los 14 partidos en el orden del boleto, con 'local' y 'visita' como aparecen en la quiniela. Opcional en cada partido: 'momios': [L, E, V] en formato decimal (útil para ligas que ATHENA no cubre) y 'resultado': 'L', 'E' o 'V' para registrar el resultado de esos partidos. 'revancha' (opcional): los 7 partidos de Revancha. 'premios' (opcional): monto aproximado por aciertos para ponderar la estrategia. 'presupuesto_por_quiniela': pesos máximos por quiniela para dobles/triples (120 = 8 combinaciones, p. ej. 3 dobles). Los partidos de ligas que ATHENA no cubre obtienen momios automáticamente de The Odds API (1 crédito por partido). 'revancha': los 7 partidos de Revancha; 'presupuesto_revancha': pesos por quiniela de Revancha ($5 por combinación; 40 = 8 combinaciones).",
+ "premios": {
+  "14": 5000000,
+  "13": 60000,
+  "12": 3000,
+  "11": 500,
+  "10": 130
+ },
+ "presupuesto_por_quiniela": 120,
+ "presupuesto_revancha": 40,
+ "concurso": 2363,
+ "cierre": "2026-12-14",
+ "fuente": "Guía oficial de la Lotería Nacional",
+ "partidos": [
+  {
+   "local": "Guadalajara",
+   "visita": "Cruz Azul"
+  },
+  {
+   "local": "Levante",
+   "visita": "Alavés"
+  },
+  {
+   "local": "Deportivo la Coruña",
+   "visita": "Athletic Club"
+  },
+  {
+   "local": "Fulham",
+   "visita": "Brentford"
+  },
+  {
+   "local": "Sunderland",
+   "visita": "Nottingham Forest"
+  },
+  {
+   "local": "Lecce",
+   "visita": "Sassuolo"
+  },
+  {
+   "local": "Lazio",
+   "visita": "Roma"
+  },
+  {
+   "local": "Napoli",
+   "visita": "AC Milan"
+  },
+  {
+   "local": "Lorient",
+   "visita": "Lille"
+  },
+  {
+   "local": "Lyon",
+   "visita": "Marseille"
+  },
+  {
+   "local": "River Plate",
+   "visita": "Rosario Central"
+  },
+  {
+   "local": "Casa Pia",
+   "visita": "CD Nacional"
+  },
+  {
+   "local": "PAOK",
+   "visita": "Panathinaikos"
+  },
+  {
+   "local": "Beveren",
+   "visita": "Cercle Brugge"
+  }
+ ],
+ "revancha": [
+  {
+   "local": "Monterrey Femenil",
+   "visita": "Guadalajara Femenil"
+  },
+  {
+   "local": "Werder Bremen",
+   "visita": "Bayer Leverkusen"
+  },
+  {
+   "local": "Ipswich",
+   "visita": "Newcastle"
+  },
+  {
+   "local": "Manchester City",
+   "visita": "Chelsea"
+  },
+  {
+   "local": "Coventry",
+   "visita": "Aston Villa"
+  },
+  {
+   "local": "Crystal Palace",
+   "visita": "Manchester United"
+  },
+  {
+   "local": "Rennes",
+   "visita": "Monaco"
+  }
+ ]
+}
