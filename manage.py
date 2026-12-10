@@ -50,9 +50,9 @@ def main(argv):
             done = espn.backfill(con, y - dt.timedelta(days=430), y,
                                  deadline=time.time() + config.BOOTSTRAP_MAX_MIN * 60)
             print("estadísticas descargadas:", espn.fill_summaries(con))
-            if done and not db.get_meta(con, "bootstrap_backtest"):
+            if done and not db.get_meta(con, "bootstrap_backtest_v2"):
                 print(json.dumps(backtest.run(con).get("consensus"), ensure_ascii=False))
-                db.set_meta(con, "bootstrap_backtest", dt.datetime.utcnow().isoformat())
+                db.set_meta(con, "bootstrap_backtest_v2", dt.datetime.utcnow().isoformat())
             print("histórico completo" if done else "histórico parcial: continuará en la siguiente ejecución")
     elif cmd == "progol":
         from app import progol
