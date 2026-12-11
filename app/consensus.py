@@ -47,13 +47,17 @@ def weights(con, market):
     return w
 
 
-def calibration(con, market):
+def calibration(con, market, line=None):
     mk = base_market(market)
+    if line is not None:
+        r = con.execute("SELECT a, b, n FROM calibration WHERE market=?", (f"{mk}@{line:g}",)).fetchone()
+        if r and r["n"] >= 150:
+            return r["a"], r["b"]
     r = con.execute("SELECT a, b, n FROM calibration WHERE market=?", (mk,)).fetchone()
     return (r["a"], r["b"]) if r and r["n"] >= 150 else (1.0, 0.0)
 
 
-def combine(con, market, probs: dict, price=None, data_quality=1.0):
+def combine(con, market, probs: dict, price=None, data_quality=1.0, line=None):
     probs = {k: v for k, v in probs.items() if v is not None and not math.isnan(v)}
     if not probs:
         return None
@@ -61,7 +65,7 @@ def combine(con, market, probs: dict, price=None, data_quality=1.0):
     ws = np.array([w.get(k, 0.5) for k in probs])
     ls = np.array([logit(v) for v in probs.values()])
     pooled = sigmoid(float(np.sum(ws * ls) / ws.sum()))
-    a, b = calibration(con, market)
+    a, b = calibration(con, market, line)
     cal = sigmoid(a * logit(pooled) + b)
     vals = np.array(list(probs.values()))
     spread = float(np.sqrt(np.average((vals - pooled) ** 2, weights=ws))) if len(vals) > 1 else 0.08

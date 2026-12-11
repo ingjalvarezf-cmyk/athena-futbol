@@ -128,7 +128,7 @@ def collect_summary(con, game_id, league):
     return got
 
 
-def collect_news(con, per_league=12):
+def collect_news(con, per_league=35):
     n = 0
     for lg in config.ACTIVE:
         data = _get(f"{config.LEAGUES[lg][1]}/news", limit=per_league)
@@ -177,3 +177,22 @@ def backfill(con, start: dt.date, end: dt.date, deadline=None):
             log.info("backfill %s %s..%s: %s partidos", lg, d, d2, n)
             d = d2 + dt.timedelta(days=1)
     return True
+
+
+def backfill_older(con, target: dt.date, first: dt.date, deadline=None):
+    """Descarga temporadas anteriores HACIA ATRÁS (desde el inicio del histórico actual hasta
+    `target`), por bloques semanales y por liga. Reanudable entre ejecuciones."""
+    done_all = True
+    for lg in config.ACTIVE:
+        cur = dt.date.fromisoformat(db.get_meta(con, f"backfill_old:{lg}") or first.isoformat())
+        while cur > target:
+            if deadline and time.time() > deadline:
+                return False
+            d1 = max(cur - dt.timedelta(days=7), target)
+            n = collect_scoreboard(con, lg, d1, cur - dt.timedelta(days=1))
+            db.set_meta(con, f"backfill_old:{lg}", d1.isoformat())
+            con.commit()
+            log.info("histórico antiguo %s %s..%s: %s partidos", lg, d1, cur - dt.timedelta(days=1), n)
+            cur = d1
+        done_all = done_all and cur <= target
+    return done_all

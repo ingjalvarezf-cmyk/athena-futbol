@@ -9,20 +9,68 @@ import pandas as pd
 from . import consensus, db, features
 from .pipeline import Models
 
-MARKETS = {"h2h": ["Home", "Draw", "Away"], "double_chance": ["1X", "X2", "12"],
-           "totals": ["Over", "Under"], "btts": ["Yes", "No"]}
+from . import config as _cfg
+
+# mercado lógico -> (mercado real, línea, selecciones). Las líneas de goles se evalúan por separado.
+MARKETS = {"h2h": ("h2h", None, ["Home", "Draw", "Away"]),
+           "double_chance": ("double_chance", None, ["1X", "X2", "12"]),
+           **{f"totals@{l:g}": ("totals", l, ["Over", "Under"]) for l in _cfg.TOTAL_LINES},
+           "btts": ("btts", None, ["Yes", "No"])}
 
 
-def _outcome(market, sel, hs, as_):
+def _outcome(key, sel, hs, as_):
     from .pipeline import grade
-    return 1.0 if grade(market, sel, 2.5 if market == "totals" else None, hs, as_) == "win" else 0.0
+    mk, line, _ = MARKETS[key]
+    return 1.0 if grade(mk, sel, line, hs, as_) == "win" else 0.0
 
 
-def run(con, refit_every=7, warmup=400):
+def tune_half_life(con, hist_all, eval_from, candidates=(120, 200, 365), step=28):
+    """Elige la vida media del decaimiento temporal de Dixon-Coles con la log-verosimilitud
+    predictiva (1X2 y goles) en bloques de 4 semanas. Dixon y Coles (1997) usaron ~1 año."""
+    from .models.soccer_models import DixonColes
+    from .pipeline import grade
+    dates = sorted(d for d in hist_all.date.unique() if d >= eval_from)
+    if len(dates) < 20:
+        return None, {}
+    cuts = dates[::max(1, len(dates) // 18)][:18]
+    scores = {}
+    for hl in candidates:
+        ll, n = 0.0, 0
+        for c in cuts:
+            train = hist_all[hist_all.date < c]
+            test = hist_all[(hist_all.date >= c) & (hist_all.date < (pd.Timestamp(c) + pd.Timedelta(days=step)).date().isoformat())]
+            if len(train) < 300 or test.empty:
+                continue
+            m = DixonColes(hl).fit(train, c)
+            for g in test.itertuples():
+                p = m.predict(g.home, g.away, g.league)
+                y = 0 if g.home_score > g.away_score else 1 if g.home_score == g.away_score else 2
+                po = p.p("totals", "Over", 2.5)
+                yo = 1 if g.home_score + g.away_score > 2.5 else 0
+                ll += -np.log(max([p.home, p.draw, p.away][y], 1e-4)) - np.log(max(po if yo else 1 - po, 1e-4))
+                n += 1
+        if n:
+            scores[hl] = round(ll / n, 5)
+    if not scores:
+        return None, {}
+    best = min(scores, key=scores.get)
+    db.set_meta(con, "decay_half_life", best)
+    db.set_meta(con, "decay_tuned_at", dt.datetime.utcnow().isoformat())
+    return best, scores
+
+
+def run(con, refit_every=7, warmup=400, eval_days=None):
     hist_all = features.load_history(con, "9999-12-31")
     if len(hist_all) < warmup + 100:
         return {"error": f"Se necesitan al menos {warmup + 100} partidos terminados (hay {len(hist_all)})."}
-    dates = sorted(hist_all.date.unique())
+    from . import config
+    eval_from = (pd.Timestamp.today() - pd.Timedelta(days=eval_days or config.BACKTEST_EVAL_DAYS)).date().isoformat()
+    dates = sorted(d for d in hist_all.date.unique() if d >= eval_from)   # entrena con todo, evalúa lo reciente
+    # vida media del decaimiento: se ajusta una vez por semana
+    tuned = db.get_meta(con, "decay_tuned_at")
+    hl_info = None
+    if not tuned or (dt.datetime.utcnow() - dt.datetime.fromisoformat(tuned)).days >= 7:
+        hl_info = tune_half_life(con, hist_all, eval_from)
     recs, M, last = [], None, None
     for d in dates:
         hist = hist_all[hist_all.date < d]
@@ -39,9 +87,9 @@ def run(con, refit_every=7, warmup=400):
             for name, pr in dists.items():
                 if name == "fuzzy":
                     continue
-                for mk, sels in MARKETS.items():
+                for key, (mk, line, sels) in MARKETS.items():
                     for s in sels:
-                        rec[f"{name}|{mk}|{s}"] = pr.p(mk, s, 2.5)
+                        rec[f"{name}|{key}|{s}"] = pr.p(mk, s, line)
             recs.append(rec)
     df = pd.DataFrame(recs)
     if df.empty:
@@ -65,14 +113,16 @@ def run(con, refit_every=7, warmup=400):
         tot, gd = r.lh_dc + r.la_dc, r.adv * best
         p = Probs(score_matrix(max((tot + gd) / 2, .1), max((tot - gd) / 2, .1), rho))
         for mk in ("h2h", "double_chance"):
-            for s in MARKETS[mk]:
+            for s in MARKETS[mk][2]:
                 df.loc[df.index[r_i], f"fuzzy|{mk}|{s}"] = p.p(mk, s)
 
     now = dt.datetime.utcnow().isoformat()
-    out = {"n": len(df), "from": df.date.min(), "to": df.date.max(), "models": {}, "fuzzy_gd_scale": best}
+    out = {"n": len(df), "from": df.date.min(), "to": df.date.max(), "models": {}, "fuzzy_gd_scale": best,
+           "half_life": {"elegida": db.get_meta(con, "decay_half_life"), "log_loss": hl_info[1] if hl_info else None}}
     models = sorted({c.split("|")[0] for c in df.columns if "|" in c})
-    for mk, sels in MARKETS.items():
+    for mk, (mk_real, line, sels) in MARKETS.items():
         ys = {s: np.array([_outcome(mk, s, a, b) for a, b in zip(df.hs, df.as_)]) for s in sels}
+        perf_key = "totals" if mk == "totals@2.5" else (None if mk_real == "totals" else mk)
         for m in models:
             cols = [f"{m}|{mk}|{s}" for s in sels]
             if not all(c in df for c in cols):
@@ -85,10 +135,11 @@ def run(con, refit_every=7, warmup=400):
             brier = float(np.mean((P - Y) ** 2))
             ll = float(-np.mean(Y * np.log(P) + (1 - Y) * np.log(1 - P)))
             out["models"].setdefault(mk, {})[m] = {"n": int(sub.sum()), "brier": round(brier, 4), "logloss": round(ll, 4)}
-            db.upsert(con, "model_perf", {"model": m, "market": mk, "n": int(sub.sum()), "brier": brier,
-                                          "logloss": ll, "weight": None, "updated": now})
-        # consenso sin mercado con los pesos aprendidos + calibración de Platt
-        w = consensus.weights(con, mk)
+            if perf_key:
+                db.upsert(con, "model_perf", {"model": m, "market": perf_key, "n": int(sub.sum()), "brier": brier,
+                                              "logloss": ll, "weight": None, "updated": now})
+        # consenso sin mercado con los pesos aprendidos + calibración de Platt (por línea en goles)
+        w = consensus.weights(con, mk_real)
         use = [m for m in models if f"{m}|{mk}|{sels[0]}" in df and m in w]
         P, Y = [], []
         for s in sels:
@@ -104,6 +155,8 @@ def run(con, refit_every=7, warmup=400):
         P, Y = np.concatenate(P), np.concatenate(Y)
         a, b = consensus.fit_platt(P.tolist(), Y.tolist())
         db.upsert(con, "calibration", {"market": mk, "a": a, "b": b, "n": len(P), "updated": now})
+        if perf_key and perf_key != mk:
+            db.upsert(con, "calibration", {"market": perf_key, "a": a, "b": b, "n": len(P), "updated": now})
         cal = 1 / (1 + np.exp(-(a * np.log(P / (1 - P)) + b)))
         out.setdefault("consensus", {})[mk] = {"brier": round(float(np.mean((cal - Y) ** 2)), 4), "platt": [round(a, 3), round(b, 3)]}
         if mk == "double_chance":   # curva de confiabilidad en el mercado clave de la escalera

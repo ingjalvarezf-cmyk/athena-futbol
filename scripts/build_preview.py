@@ -18,6 +18,15 @@ with db.session() as con:
     d = con.execute("SELECT MIN(date) d FROM games WHERE status='pre'").fetchone()["d"]
     pipeline.predict_date(con, d)
     ladder.start(con, 100, 10)
+    # noticias simuladas que mencionan a equipos del día (para ver el listado de relevantes)
+    gs = db.rows(con, "SELECT home, away FROM games WHERE date=? LIMIT 2", (d,))
+    import datetime as _dt
+    now = _dt.datetime.utcnow().isoformat()
+    if gs:
+        db.upsert(con, "news", {"id": "sim1", "published": now, "headline": f"{gs[0]['home']}: delantero titular ruled out por lesión (simulado)",
+                                "description": "Nota de ejemplo para la vista previa.", "link": "https://www.espn.com/futbol/", "teams": gs[0]["home"]})
+        db.upsert(con, "news", {"id": "sim2", "published": now, "headline": f"{gs[-1]['away']} returns: su capitán vuelve a entrenar (simulado)",
+                                "description": "Nota de ejemplo para la vista previa.", "link": "https://www.espn.com/futbol/", "teams": gs[-1]["away"]})
     from app import progol
     games = db.rows(con, "SELECT home, away, date FROM games WHERE status='pre' ORDER BY date LIMIT 11")
     coupon = {"concurso": 2363, "cierre": games[-1]["date"],

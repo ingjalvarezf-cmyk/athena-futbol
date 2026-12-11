@@ -77,6 +77,8 @@ def _store(con, gid, ev, now, home_name, away_name):
                     out = "".join(sorted((code.get(p, "?") for p in parts), key="1X2".index)) if len(parts) == 2 else out
                 elif key in ("totals", "alternate_totals"):
                     key = "totals"
+                    if pt not in config.TOTAL_LINES:
+                        continue
                 elif key == "btts":
                     out = "Yes" if out.lower().startswith(("y", "s")) else "No"
                 db.upsert(con, "odds", {"game_id": gid, "book": bk["key"], "market": key, "outcome": out,

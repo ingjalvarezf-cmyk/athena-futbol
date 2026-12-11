@@ -47,13 +47,28 @@ def main(argv):
         from app.collectors import espn
         with db.session() as con:
             y = dt.date.today() - dt.timedelta(days=1)
-            done = espn.backfill(con, y - dt.timedelta(days=430), y,
-                                 deadline=time.time() + config.BOOTSTRAP_MAX_MIN * 60)
-            print("estadísticas descargadas:", espn.fill_summaries(con))
+            first = db.get_meta(con, "hist_start")
+            if not first:
+                first = (y - dt.timedelta(days=430)).isoformat()
+                db.set_meta(con, "hist_start", first)
+            first = dt.date.fromisoformat(first)
+            deadline = time.time() + config.BOOTSTRAP_MAX_MIN * 60
+            done = espn.backfill(con, first, y, deadline=deadline)
             if done and not db.get_meta(con, "bootstrap_backtest_v2"):
                 print(json.dumps(backtest.run(con).get("consensus"), ensure_ascii=False))
                 db.set_meta(con, "bootstrap_backtest_v2", dt.datetime.utcnow().isoformat())
-            print("histórico completo" if done else "histórico parcial: continuará en la siguiente ejecución")
+            if done and config.HISTORY_START:
+                # temporadas anteriores (opcional), poco a poco en cada ejecución
+                old_done = espn.backfill_older(con, dt.date.fromisoformat(config.HISTORY_START), first,
+                                               deadline=time.time() + config.OLDER_MAX_MIN * 60)
+                if old_done and not db.get_meta(con, "full_history_backtest"):
+                    print("histórico completo desde", config.HISTORY_START, "- recalibrando con todo")
+                    print(json.dumps(backtest.run(con).get("consensus"), ensure_ascii=False))
+                    db.set_meta(con, "full_history_backtest", dt.datetime.utcnow().isoformat())
+                print("histórico antiguo:", "completo" if old_done else "continúa en la siguiente ejecución")
+            print("estadísticas descargadas:", espn.fill_summaries(con))
+            n = con.execute("SELECT COUNT(*) FROM games WHERE status='post'").fetchone()[0]
+            print(f"partidos terminados en la base: {n}", "" if done else "(histórico reciente parcial: continúa en la siguiente ejecución)")
     elif cmd == "progol":
         from app import progol
         with db.session() as con:

@@ -21,8 +21,11 @@ def load_box(con) -> pd.DataFrame:
     return pd.DataFrame(db.rows(con, "SELECT * FROM team_box"))
 
 
+TUNED = {}   # vida media elegida por el backtest (se carga en pipeline.Models)
+
+
 def decay_weights(dates: pd.Series, ref: str, half_life=None) -> np.ndarray:
-    hl = half_life or config.DECAY_HALF_LIFE_DAYS
+    hl = half_life or TUNED.get("half_life") or config.DECAY_HALF_LIFE_DAYS
     age = (pd.Timestamp(ref) - pd.to_datetime(dates)).dt.days.clip(lower=0).to_numpy()
     return 0.5 ** (age / hl)
 

@@ -90,6 +90,8 @@ nav.tabs a.on{color:var(--ink);background:var(--chip)}nav.tabs a.home{color:var(
 @media(max-width:900px){.legend{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.legend,.cols{grid-template-columns:minmax(0,1fr)}}
 .pos{color:var(--sup);font-weight:600}.neg{color:var(--bad)}
+.mkt{margin-top:12px}.mkt h4{margin:0 0 6px;font:600 13px Inter,sans-serif;color:var(--mute)}.mks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}.mks:has(.mk:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.mk{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:space-between;gap:2px 6px;background:var(--chip);border-radius:8px;padding:6px 8px}.mk>span:first-child{grid-column:1/-1}.mk b{font-size:17px}.mk .g{justify-self:end;border:1px solid var(--line)}.mk>span:last-child:not(.g){grid-column:1/-1}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
 .mbar{display:grid;grid-template-columns:7em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:13px;margin:4px 0}
 .mbar i{display:block;height:10px;border-radius:5px;background:var(--sup)}.mbar.x3{grid-template-columns:8.5em minmax(0,1fr) 6.5em}.stk{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}.stk i{height:12px;border-radius:0}.stk i.dr{background:var(--mute);opacity:.45}.mbar i.c{background:var(--acc)}
@@ -188,9 +190,13 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <div class="card" style="margin-top:20px"><h2 style="font-size:26px">Historial de aciertos por calificación</h2><div class="scroll"><table id="rec"><thead><tr><th>Calificación</th><th>Mercado</th><th class="r">Ganadas</th><th class="r">Perdidas</th><th class="r">% acierto</th></tr></thead><tbody></tbody></table></div><p class="small muted" id="recempty"></p></div>
 </section>
 
-<section class="band view" id="v-noticias"><div class="lgrid">
-  <div class="card" style="grid-column:1/-1"><h2 style="font-size:26px">Noticias</h2><div id="news"></div></div>
-</div></section>
+<style>.nw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.tag{align-self:start;display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}.tag.neg{background:var(--bad);color:#fff}.tag.pos{background:var(--sup);color:#fff}</style>
+<section class="band view" id="v-noticias">
+  <div class="card"><h2 style="font-size:26px">Noticias que pueden mover los pronósticos</h2>
+    <p class="small muted" id="newsnote"></p><div id="newsrel"></div></div>
+  <details class="card" style="margin-top:20px"><summary><b>Todas las noticias recientes</b></summary><div id="news"></div></details>
+</section>
 </main>
 
 <style>footer{border-top:1px solid var(--line)}footer.foot{max-width:none;background:var(--panel);padding-inline:max(4vw,16px)}footer.foot>div{max-width:1100px}</style>
@@ -263,24 +269,19 @@ function renderPicks(){
 ['#fm','#fl','#fc','#fe','#fq'].forEach(s=>$(s).addEventListener('input',renderPicks));
 
 function renderGames(){
-  const order=['Home','Draw','Away'];
+  const GL={h2h:[['Home','Local'],['Draw','Empate'],['Away','Visita']],double_chance:[['1X','1X'],['X2','X2'],['12','12']],btts:[['Yes','Sí'],['No','No']]};
+  const cell=(lab,p)=>p?`<div class="mk"><span class="small muted">${esc(lab)}</span><b>${(p.calibrated*100).toFixed(0)} %</b><span class="g ${gcls(p.grade)}">${esc(p.grade)}</span>${p.price?`<span class="small muted">@ ${p.price.toFixed(2)}</span>`:''}</div>`:'';
   $('#games').innerHTML=S.games.map(g=>{
-    const c=g.context||{}, h2=order.map(o=>g.predictions.find(p=>p.market==='h2h'&&p.selection===o));
-    let bars='<p class="small muted">Sin predicción (partido iniciado o historial insuficiente).</p>';
-    if(h2.every(Boolean)){
-      const models=Object.keys(h2[0].model_probs);
-      const row=(name,ps,bold)=>{const t=ps.reduce((a,b)=>a+b,0)||1,q=ps.map(v=>v/t);return `<div class="mbar x3"><span>${bold?'<b>':''}${esc(name)}${bold?'</b>':''}</span><span class="stk"><i style="width:${(q[0]*100).toFixed(1)}%;background:${esc(TM[g.home]?.[1]||'var(--sup)')}"></i><i style="width:${(q[1]*100).toFixed(1)}%" class="dr"></i><i style="width:${(q[2]*100).toFixed(1)}%;background:${esc(TM[g.away]?.[1]||'var(--bad)')}"></i></span><span class="r">${q.map(v=>(v*100).toFixed(0)).join(' / ')}</span></div>`};
-      bars=models.map(m=>row(MN[m]||m,h2.map(p=>p.model_probs[m]??0))).join('')+row('Consenso',h2.map(p=>p.calibrated),true);
-    }
-    const xg=c.xg||{}, ts=c.top_scores||[];
+    const P=g.predictions, f=(m,s,l)=>P.find(p=>p.market===m&&p.selection===s&&(l==null||p.line===l));
     const score=g.status!=='pre'?`<span class="num" style="font-size:24px;white-space:nowrap">${esc(g.home_score)} – ${esc(g.away_score)}</span>`:`<span class="small muted">${esc(time(g.start_time))}</span>`;
-    return `<article class="card"><div class="small muted">${esc(LG[g.league]||g.league)}</div><div style="display:flex;justify-content:space-between;gap:10px"><h3 style="font-size:24px">${badge(g.home)}${esc(g.home)} <span class="muted">vs</span> ${badge(g.away)}${esc(g.away)}</h3>${score}</div>
-    <div class="small muted" style="margin:6px 0 10px">Local / empate / visita (%) según cada modelo</div>${bars}
-    ${ts.length?`<p class="small" style="margin:10px 0 0">Marcadores más probables: ${ts.map(x=>`<b>${esc(x[0])}-${esc(x[1])}</b> (${(x[2]*100).toFixed(0)} %)`).join(' · ')}</p>`:''}
-    <details><summary class="small">Goles esperados, forma, descanso y lógica difusa</summary>
-    <div class="small"><p>Goles esperados (local-visita): ${Object.entries(xg).map(([k,v])=>`${esc(MN[k]||k)} ${esc(v[0])}-${esc(v[1])}`).join(' · ')||'—'}</p>
-    <p>Forma (puntos por partido, últimos 6): ${esc((c.form_pts_home??0).toFixed?.(2))} vs ${esc((c.form_pts_away??0).toFixed?.(2))} · Descanso: ${esc(c.rest_home??'—')} vs ${esc(c.rest_away??'—')} días</p>
-    <p>Ventaja difusa: ${esc((c.fuzzy_adv??0).toFixed?.(2))} (−1 visita fuerte, +1 local fuerte)</p></div></details></article>`}).join('')||'<p class="muted">No hay partidos programados en esta fecha.</p>';
+    const lines=[...new Set(P.filter(p=>p.market==='totals').map(p=>p.line))].sort((a,b)=>a-b);
+    const body=P.length?`
+      <div class="mkt"><h4>1X2</h4><div class="mks">${GL.h2h.map(([s,l])=>cell(l,f('h2h',s))).join('')}</div></div>
+      <div class="mkt"><h4>Doble oportunidad</h4><div class="mks">${GL.double_chance.map(([s,l])=>cell(l,f('double_chance',s))).join('')}</div></div>
+      <div class="mkt"><h4>Goles</h4>${lines.map(l=>`<div class="mks">${cell(`Más de ${l}`,f('totals','Over',l))}${cell(`Menos de ${l}`,f('totals','Under',l))}</div>`).join('')}</div>
+      <div class="mkt"><h4>Ambos anotan</h4><div class="mks">${GL.btts.map(([s,l])=>cell(l,f('btts',s))).join('')}</div></div>`
+      :'<p class="small muted">Sin pronóstico (partido iniciado o historial insuficiente).</p>';
+    return `<article class="card"><div class="small muted">${esc(LG[g.league]||g.league)}</div><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><h3 style="font-size:24px">${badge(g.home)}${esc(g.home)} <span class="muted">vs</span> ${badge(g.away)}${esc(g.away)}</h3>${score}</div>${body}</article>`}).join('')||'<p class="muted">No hay partidos programados en esta fecha.</p>';
 }
 
 /* ---------- Reto escalera manual (guardado en este navegador) ---------- */
@@ -302,9 +303,10 @@ function settleLadder(){
 function allOptions(){
   const snaps=PUB?Object.values(PUB):[S];const now=Date.now(),out=[];
   snaps.filter(x=>x&&x.ladder&&x.date>=localToday()).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{const sg=x.ladder.suggest;const seen=new Set();
-    [...(sg.singles||[]),...(sg.combos2||[]),...(sg.combos3||[])].forEach(o=>{const k=o.legs.map(legKey).join('+');if(seen.has(k))return;seen.add(k);
-      const open=o.legs.every(l=>!l.start_time||new Date(l.start_time).getTime()>now);out.push({...o,date:x.date,open});});});
-  return out.sort((a,b)=>(b.qualifies-a.qualifies)||(b.score-a.score)).slice(0,10);
+    [['simple',sg.singles||[]],['combinada',sg.combos2||[]]].forEach(([grp,list])=>list.forEach(o=>{const k=o.legs.map(legKey).join('+');if(seen.has(k))return;seen.add(k);
+      const open=o.legs.every(l=>!l.start_time||new Date(l.start_time).getTime()>now);out.push({...o,date:x.date,open,grp});}));});
+  const pick=g=>out.filter(o=>o.grp===g).sort((a,b)=>(b.qualifies-a.qualifies)||(b.score-a.score));
+  return [...pick('simple').slice(0,6),...pick('combinada').slice(0,8)];
 }
 function renderLadder(){
   const st=settleLadder(),a=st.active,opts=allOptions();
@@ -317,10 +319,13 @@ function renderLadder(){
   $('#lcash')?.addEventListener('click',()=>{const s2=lsGet();if(!s2.active)return;s2.active.status='cobrado';s2.active.ended=localToday();s2.history.unshift(s2.active);s2.active=null;lsSet(s2);renderLadder();renderTiles();});
   $('#lquit')?.addEventListener('click',()=>{const s2=lsGet();if(!s2.active)return;s2.active.status='abandonado';s2.active.ended=localToday();s2.history.unshift(s2.active);s2.active=null;lsSet(s2);renderLadder();renderTiles();});
   const r=S.ladder.suggest.rules;
-  $('#lrules').textContent=`Reglas del sistema: momio total entre ${r.min_price} y ${r.max_price}; prob. conservadora ≥ ${(r.min_prob*100).toFixed(0)} %; valor esperado ≥ 0; hasta ${r.max_legs} selecciones de partidos distintos. Las opciones que no cumplen se muestran para que decidas con información completa.`;
-  $('#lopts').innerHTML=opts.map((o,i)=>`<div class="alt card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${o.qualifies?'<span class="pos">Cumple las reglas</span>':'<span class="neg">No cumple</span>'} · ${esc(o.date)} · momio ${esc(o.price.toFixed(2))} · prob. ${pct(o.prob)} · conservadora ${pct(o.conservative)} · valor ${(o.ev*100).toFixed(1)} %</b>
+  $('#lrules').textContent=`Reglas del sistema: simples con momio entre ${r.min_price} y ${r.max_price}, combinadas de 2 entre ${r.combo_min_price??1.2} y ${r.combo_max_price??1.3}; prob. conservadora ≥ ${(r.min_prob*100).toFixed(0)} %; valor esperado ≥ 0; hasta ${r.max_legs} selecciones de partidos distintos. Las opciones que no cumplen se muestran para que decidas con información completa.`;
+  const optCard=(o,i)=>`<div class="alt card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${o.qualifies?'<span class="pos">Cumple las reglas</span>':'<span class="neg">No cumple</span>'} · ${esc(o.date)} · momio ${esc(o.price.toFixed(2))} · prob. ${pct(o.prob)} · conservadora ${pct(o.conservative)} · valor ${(o.ev*100).toFixed(1)} %</b>
     ${a&&!pending?(o.open?`<button class="${o.qualifies?'pri':''}" data-o="${i}">${o.qualifies?'Aceptar este paso':'Aceptar de todos modos'}</button>`:'<span class="small muted">Ya empezó</span>'):''}</div>
-    ${o.why&&o.why.length?`<div class="small neg">${o.why.map(esc).join(' · ')}</div>`:''}${o.legs.map(legHTML).join('')}</div>`).join('')||'<div class="card"><p class="muted">No hay opciones con momio para hoy ni para el próximo día con partidos.</p></div>';
+    ${o.why&&o.why.length?`<div class="small neg">${o.why.map(esc).join(' · ')}</div>`:''}${o.legs.map(legHTML).join('')}</div>`;
+  const grp=(g,t,note)=>{const L=opts.map((o,i)=>[o,i]).filter(([o])=>o.grp===g);return `<h3 style="font-size:22px;margin:18px 0 6px;color:#fff">${t}</h3><div class="small" style="color:#eef6ef;margin-bottom:6px">${note}</div>`+(L.map(([o,i])=>optCard(o,i)).join('')||'<div class="card"><p class="muted">Sin opciones en este rango hoy ni el próximo día con partidos.</p></div>')};
+  const rr=S.ladder.suggest.rules;
+  $('#lopts').innerHTML=grp('simple','Selecciones simples',`Momio entre ${rr.min_price} y ${rr.max_price}.`)+grp('combinada','Combinadas de 2 selecciones',`Momio total entre ${rr.combo_min_price??1.2} y ${rr.combo_max_price??1.3}, de partidos distintos; la probabilidad conjunta es el producto de ambas.`);
   document.querySelectorAll('#lopts button[data-o]').forEach(b=>b.addEventListener('click',()=>{const o=opts[+b.dataset.o];const s2=lsGet();if(!s2.active)return;
     s2.active.steps.push({date:o.date,legs:o.legs.map(l=>({game_id:l.game_id,market:l.market,selection:l.selection,player:l.player||'',price:l.price,label:l.label})),price:o.price,prob:o.prob,stake:s2.active.bank,result:null});
     lsSet(s2);$('#lmsg').textContent=`Paso aceptado: ${o.legs.map(l=>l.label).join(' + ')} a ${o.price.toFixed(2)}. Haz tu apuesta en tu casa de apuestas con el momio igual o mayor.`;renderLadder();renderTiles();}));
@@ -364,7 +369,7 @@ function renderTiles(){
     ['escalera','ladder','Reto escalera',a?`${a.step}/${a.goal}`:'—',a?`Saldo $${a.bank.toFixed(2)}${a.steps.some(x=>!x.result)?' · paso en juego':''}`:(best?`Sin reto · hoy hay opción a ${best.price.toFixed(2)}`:'Sin reto · hoy conviene saltar')],
     ['progol','progol','Progol y Revancha',pg[0],pg[1]],['media-semana','ms','Media semana',ms[0],ms[1]],
     ['modelos','models','Modelos y calibración',cons?cons.brier.toFixed(3):'—','Brier del consenso en 1X2 (menor es mejor)'],
-    ['noticias','news','Noticias',(S.news||[]).length,(S.news&&S.news[0]?S.news[0].headline:'')]];
+    ['noticias','news','Noticias relevantes',(S.news_relevant||[]).length,(S.news_relevant&&S.news_relevant[0]?`${S.news_relevant[0].equipo}: ${S.news_relevant[0].headline}`:'sin noticias que muevan los pronósticos de hoy')]];
   $('#tiles').innerHTML=T.map(t=>`<a class="tile" href="#${t[0]}"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24">${IC[t[1]]}</svg></span><h3>${esc(t[2])}</h3><span class="big">${esc(t[3])}</span><span class="small muted">${esc(t[4])}</span></a>`).join('');
 }
 
@@ -431,6 +436,10 @@ function renderHist(elId,tipos){
 }
 function bindProgol(){document.querySelectorAll('button[data-q]').forEach(b=>b.addEventListener('click',()=>{QSTATE[b.dataset.q]=+b.dataset.k;renderProgol();bindProgol()}))}
 function renderNews(){
+  const R=S.news_relevant||[];
+  $('#newsnote').textContent=`Partidos del ${S.date}: noticias de los últimos días que mencionan a alguno de los equipos y hablan de lesiones, bajas, sanciones, cambios de técnico o regresos. Es un listado enunciativo para que lo tomes en cuenta: el modelo no lo incorpora de forma automática.`;
+  const by={};R.forEach(n=>{(by[n.partido]=by[n.partido]||[]).push(n)});
+  $('#newsrel').innerHTML=Object.entries(by).map(([pt,ns])=>`<h3 style="font-size:20px;margin-top:14px">${esc(pt)}</h3>${ns.map(n=>`<div class="nw"><span class="tag ${n.efecto==='desventaja'?'neg':'pos'}">Posible ${esc(n.efecto)}</span><div><div class="small muted">${badge(n.equipo)}${esc(n.equipo)} · ${esc(n.motivo)} · ${esc((n.published||'').slice(0,10))}</div><b>${/^https:\/\//.test(n.link||'')?`<a href="${esc(n.link)}" style="color:var(--ink)">${esc(n.headline)}</a>`:esc(n.headline)}</b><div class="small">${esc(n.description||'')}</div></div></div>`).join('')}`).join('')||'<p class="muted">No hay noticias recientes que señalen lesiones, sanciones o cambios relevantes para los partidos de este día.</p>';
   $('#news').innerHTML=(S.news||[]).map(n=>`<div class="leg" style="display:block"><b>${/^https:\/\//.test(n.link||'')?`<a href="${esc(n.link)}" style="color:var(--ink)">${esc(n.headline)}</a>`:esc(n.headline)}</b><div class="small muted">${esc(n.teams)} · ${esc((n.published||'').slice(0,10))}</div><div class="small">${esc(n.description)}</div></div>`).join('')||'<p class="muted">Sin noticias.</p>';
 }
 

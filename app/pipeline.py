@@ -9,7 +9,7 @@ import numpy as np
 
 from . import config, consensus, db, features
 from .models.fuzzy import FuzzyGameModel
-from .models.soccer_models import DixonColes, EloGoals, Probs, ShotsModel, score_matrix
+from .models.soccer_models import DixonColes, EloGoals, Probs, ShotsModel, implied_rates, score_matrix
 
 log = logging.getLogger("pipeline")
 MIN_HISTORY = 300
@@ -48,8 +48,11 @@ def best_price(entries):
 
 # ------------------------------------------------------------------ modelos
 class Models:
-    def __init__(self, con, hist, date):
-        self.dc = DixonColes().fit(hist, date)
+    def __init__(self, con, hist, date, half_life=None):
+        hl = half_life or db.get_meta(con, "decay_half_life")
+        if hl:
+            features.TUNED["half_life"] = float(hl)
+        self.dc = DixonColes(hl).fit(hist, date)
         self.elo = EloGoals().fit(hist)
         self.shots = ShotsModel().fit(hist, features.load_box(con), date)
         self.fz = FuzzyGameModel()
@@ -71,7 +74,7 @@ class Models:
 
 
 def _row(con, g, market, selection, line, price, probs, dq, now):
-    c = consensus.combine(con, market, probs, price, dq)
+    c = consensus.combine(con, market, probs, price, dq, line)
     if not c:
         return 0
     db.upsert(con, "predictions", {"game_id": g["id"], "market": market, "selection": selection,
@@ -103,6 +106,13 @@ def predict_date(con, date: str):
         # 1X2
         h2h = book.get(("h2h", None), {})
         fair = fair_probs(h2h) if len(h2h) == 3 else {}
+        # mercado implícito: goles esperados que reproducen el 1X2 (y el más/menos 2.5 si existe)
+        implied = None
+        if fair:
+            o25 = book.get(("totals", 2.5), {})
+            f25 = fair_probs(o25) if len(o25) == 2 else {}
+            lh, la = implied_rates(fair, f25.get("Over"), M.dc.rho, dc.lh + dc.la)
+            implied = Probs(score_matrix(lh, la, M.dc.rho), lh, la)
         for sel in SELECTIONS["h2h"]:
             probs = {k: d.p("h2h", sel) for k, d in dists.items()}
             if sel in fair:
@@ -116,20 +126,21 @@ def predict_date(con, date: str):
                    "12": fair.get("Home", 0) + fair.get("Away", 0)} if fair else {}
         for sel in SELECTIONS["double_chance"]:
             probs = {k: d.p("double_chance", sel) for k, d in dists.items()}
-            mk = fair_dc.get(sel) or derived.get(sel)
+            mk = fair_dc.get(sel) or derived.get(sel) or (implied.p("double_chance", sel) if implied else None)
             if mk:
                 probs["market"] = mk
             n += _row(con, g, "double_chance", sel, None, best_price(dcm.get(sel, [])), probs, dq, now)
 
-        # goles más / menos (todas las líneas con momio; 2.5 por defecto)
-        lines = sorted({pt for (mk, pt) in book if mk == "totals" and pt is not None}) or [2.5]
-        for line in lines:
+        # goles más / menos: siempre 1.5, 2.5 y 3.5 (momio propio si existe; si no, mercado implícito)
+        for line in config.TOTAL_LINES:
             outs = book.get(("totals", line), {})
             fr = fair_probs(outs) if len(outs) == 2 else {}
             for sel in ("Over", "Under"):
                 probs = {k: d.p("totals", sel, line) for k, d in no_fuzzy.items()}
                 if sel in fr:
                     probs["market"] = fr[sel]
+                elif implied:
+                    probs["market"] = implied.p("totals", sel, line)
                 n += _row(con, g, "totals", sel, line, best_price(outs.get(sel, [])), probs, dq, now)
 
         # ambos anotan
@@ -139,6 +150,8 @@ def predict_date(con, date: str):
             probs = {k: d.p("btts", sel) for k, d in no_fuzzy.items()}
             if sel in fr:
                 probs["market"] = fr[sel]
+            elif implied:
+                probs["market"] = implied.p("btts", sel)
             n += _row(con, g, "btts", sel, None, best_price(bt.get(sel, [])), probs, dq, now)
     db.set_meta(con, "last_predict", {"date": date, "at": now, "n": n})
     return {"games": len(games), "history": len(hist), "predictions": n}
@@ -173,12 +186,14 @@ def settle(con):
 
 def update_performance(con):
     now = dt.datetime.utcnow().isoformat()
-    settled = db.rows(con, "SELECT market, model_probs, calibrated, consensus, result FROM predictions "
+    settled = db.rows(con, "SELECT market, line, model_probs, calibrated, consensus, result FROM predictions "
                            "WHERE result IN ('win','loss')")
     stats, calib = {}, {}
     for s in settled:
         mk = consensus.base_market(s["market"])
         y = 1.0 if s["result"] == "win" else 0.0
+        if mk == "totals" and s.get("line") is not None:
+            calib.setdefault(f"totals@{s['line']:g}", []).append((s["consensus"], y))
         for model, p in json.loads(s["model_probs"]).items():
             stats.setdefault((model, mk), []).append((p, y))
         stats.setdefault(("consensus", mk), []).append((s["calibrated"], y))

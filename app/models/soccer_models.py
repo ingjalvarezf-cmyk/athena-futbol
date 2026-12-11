@@ -69,6 +69,9 @@ class Probs:
 class DixonColes:
     name = "dixon_coles"
 
+    def __init__(self, half_life=None):
+        self.half_life = half_life
+
     def fit(self, hist: pd.DataFrame, ref_date):
         h = hist.copy()
         teams = sorted(set(h.home) | set(h.away))
@@ -79,7 +82,7 @@ class DixonColes:
         hi, ai = h.home.map(ti).to_numpy(), h.away.map(ti).to_numpy()
         lgi = h.league.map(li).to_numpy()
         gh, ga = h.home_score.to_numpy(float), h.away_score.to_numpy(float)
-        w = decay_weights(h.date, ref_date)
+        w = decay_weights(h.date, ref_date, self.half_life)
         lam = config.RIDGE_LAMBDA
 
         def unpack(x):
@@ -212,3 +215,25 @@ class ShotsModel:
         sa = self.F.get(away, self.lg_sot) * self.A.get(home, self.lg_sot) / self.lg_sot / r
         lh, la = max(sh * self.conv + shift / 2, 0.1), max(sa * self.conv - shift / 2, 0.1)
         return Probs(score_matrix(lh, la, -0.06), lh, la)
+
+
+def implied_rates(fair1x2, p_over25=None, rho=-0.06, total_hint=2.6):
+    """Goles esperados (local, visita) implícitos en el mercado: se buscan las tasas cuya matriz
+    de marcadores reproduce el 1X2 sin margen y, si existe, la probabilidad de más de 2.5 goles.
+    Así el mercado aporta su opinión también en líneas o mercados sin momio propio."""
+    target = np.array([fair1x2["Home"], fair1x2["Draw"], fair1x2["Away"]])
+
+    def loss(x):
+        lh, la = np.exp(x)
+        p = Probs(score_matrix(lh, la, rho))
+        err = np.sum((np.array([p.home, p.draw, p.away]) - target) ** 2)
+        if p_over25 is not None:
+            err += 2 * (p.p("totals", "Over", 2.5) - p_over25) ** 2
+        else:
+            err += 0.002 * (lh + la - total_hint) ** 2
+        return err
+
+    res = minimize(loss, np.log([total_hint * 0.55, total_hint * 0.45]), method="Nelder-Mead",
+                   options={"xatol": 1e-4, "fatol": 1e-9, "maxiter": 400})
+    lh, la = np.exp(res.x)
+    return float(lh), float(la)
