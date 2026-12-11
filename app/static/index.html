@@ -147,7 +147,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
       <div id="lmsg" class="small"></div>
       <p class="small muted">Tú decides: inicias el reto, aceptas cada paso y terminas cuando quieras. Cada paso reinvierte todo el saldo. El reto se guarda en este navegador y se liquida solo con los resultados que publica el sistema.</p></div>
     <div class="card"><h2 style="font-size:26px">Supervivencia esperada</h2><div class="small muted" id="survnote"></div>
-      <div class="scroll"><table id="surv"><thead><tr><th>Pasos</th><th class="r">Prob. de llegar</th><th class="r">Saldo si llega</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="scroll"><table id="surv"><thead><tr><th>Paso</th><th>Estado</th><th class="r">Momio</th><th class="r">Prob. de llegar</th><th class="r">Saldo</th></tr></thead><tbody></tbody></table></div></div>
   </div>
   <h2 style="font-size:26px;margin-top:24px;color:#fff">Opciones para el siguiente paso</h2><div class="small" id="lrules" style="color:#eef6ef"></div>
   <div id="lopts"></div>
@@ -170,6 +170,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .slip-hd .bx{border:0;color:#2f7a45;font-size:12px}
 .bx.on{background:#1d2a1f;border-color:#1d2a1f;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.08) 0 2px,transparent 2px 4px)}
 .bx.res{box-shadow:0 0 0 2px #d99a00}
+#surv tr.won td{background:color-mix(in srgb,var(--acc) 28%,transparent);font-weight:600}#surv tr.live td{outline:2px solid var(--acc);outline-offset:-2px}#surv tr.lost td{color:var(--bad)}
 .slip-v{padding:7px 12px;font-family:Inter,sans-serif;font-size:12.5px;background:#eef3e8;border-top:1px dashed #b9d3bf}.slip-v.win{background:#d99a00;color:#1b1600;font-weight:700}
 .slip-f{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;border-top:2px solid #2f7a45;font-size:14px;background:#f6f1dc}
 .rec{display:inline-block;background:var(--acc);color:var(--accink);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
@@ -323,11 +324,31 @@ function renderLadder(){
   document.querySelectorAll('#lopts button[data-o]').forEach(b=>b.addEventListener('click',()=>{const o=opts[+b.dataset.o];const s2=lsGet();if(!s2.active)return;
     s2.active.steps.push({date:o.date,legs:o.legs.map(l=>({game_id:l.game_id,market:l.market,selection:l.selection,player:l.player||'',price:l.price,label:l.label})),price:o.price,prob:o.prob,stake:s2.active.bank,result:null});
     lsSet(s2);$('#lmsg').textContent=`Paso aceptado: ${o.legs.map(l=>l.label).join(' + ')} a ${o.price.toFixed(2)}. Haz tu apuesta en tu casa de apuestas con el momio igual o mayor.`;renderLadder();renderTiles();}));
-  const p=S.ladder.suggest.best?S.ladder.suggest.best.conservative:.8; $('#survnote').textContent=`Con una probabilidad por paso de ${pct(p)} (la del mejor paso del día, o 80 % de referencia). Inversión de referencia: $100.`;
-  $('#surv tbody').innerHTML=S.ladder.survival.filter(x=>[1,2,3,4,5,6,8,10,12].includes(x.steps)).map(x=>`<tr><td>${x.steps}</td><td class="r">${pct(x.survival)}</td><td class="r">$${x.bank.toFixed(2)}</td></tr>`).join('');
+  renderSurv(a);
 }
 $('#lstart').addEventListener('submit',e=>{e.preventDefault();const stake=+$('#lstake').value,goal=+$('#lgoal').value;if(!(stake>0&&goal>0))return;
   const st=lsGet();st.active={started:localToday(),stake,bank:stake,goal,step:0,status:'activo',steps:[]};lsSet(st);$('#lmsg').textContent='Reto iniciado. Elige y acepta tu primer paso abajo.';renderLadder();renderTiles();});
+
+/* Tabla de supervivencia del reto: todos los pasos, con los ganados marcados */
+const TARGET=1.30;
+function renderSurv(a){
+  const p=S.ladder.suggest.best?S.ladder.suggest.best.conservative:.8;
+  const stake=a?a.stake:(+$('#lstake').value||100), goal=a?a.goal:Math.max(1,Math.min(60,+$('#lgoal').value||10));
+  const steps=a?a.steps:[], won=a?a.step:0, pend=steps.find(x=>!x.result);
+  let bank=stake;const rows=[];
+  for(let k=1;k<=goal;k++){
+    const st=steps[k-1];let estado,momio,prob,cls='';
+    if(st&&st.result==='win'){bank=+(st.stake*(st.paid||st.price)).toFixed(2);estado='✓ Ganado';momio=st.paid||st.price;prob=1;cls='won'}
+    else if(st&&!st.result){momio=st.price;bank=+(st.stake*st.price).toFixed(2);estado='En juego';prob=p;cls='live'}
+    else if(st&&st.result==='loss'){estado='✗ Perdido';momio=st.price;prob=0;cls='lost'}
+    else{momio=TARGET;bank=+(bank*TARGET).toFixed(2);const ahead=k-won;prob=Math.pow(p,ahead);estado=ahead===1&&!pend?'Siguiente':'Por jugar'}
+    rows.push(`<tr class="${cls}"><td>${k}</td><td>${estado}</td><td class="r">${(+momio).toFixed(2)}</td><td class="r">${cls==='won'?'—':pct(prob)}</td><td class="r">$${bank.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`);
+  }
+  $('#surv tbody').innerHTML=rows.join('');
+  $('#survnote').textContent=a?`Tu reto: $${stake.toFixed(2)} a ${goal} pasos. Los pasos ganados usan su momio real; los que faltan, el objetivo de ${TARGET.toFixed(2)}. La probabilidad es de llegar a ese paso desde donde vas, con ${pct(p)} por paso (la del mejor paso del día, o 80 % de referencia).`
+    :`Vista previa con $${stake.toFixed(2)} y ${goal} pasos a momio ${TARGET.toFixed(2)}, con ${pct(p)} por paso (la del mejor paso del día, o 80 % de referencia). Cambia los valores para recalcular.`;
+}
+['#lstake','#lgoal'].forEach(id=>$(id).addEventListener('input',()=>{if(!lsGet().active)renderSurv(null)}));
 
 /* ---------- Portada de tableros ---------- */
 const IC={picks:'<path d="M4 18V9M10 18V5M16 18v-6M22 18H2" stroke="currentColor" stroke-width="2" fill="none"/>',games:'<circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 7l3 2-1 4h-4l-1-4z" fill="currentColor"/>',
