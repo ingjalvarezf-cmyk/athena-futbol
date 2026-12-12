@@ -1,45 +1,45 @@
 {
  "_instrucciones": "Edita este archivo cada semana desde GitHub (lápiz) con la quiniela de Progol Media Semana: 'concurso', 'cierre' (fecha del último partido, AAAA-MM-DD) y los 9 'partidos' (local y visita). Opcional: 'momios' [L,E,V], 'resultado' (L/E/V), 'presupuesto_por_quiniela' (pesos por quiniela para dobles/triples; 120 = 8 combinaciones).",
  "presupuesto_por_quiniela": 120,
- "concurso": 825,
- "cierre": "2026-12-10",
+ "concurso": 826,
+ "cierre": null,
  "fuente": "Guía oficial de la Lotería Nacional",
  "partidos": [
   {
-   "local": "Guadalajara Femenil",
-   "visita": "Monterrey Femenil"
+   "local": "Crystal Palace",
+   "visita": "Sunderland"
   },
   {
-   "local": "Palmeiras",
-   "visita": "Toluca"
+   "local": "Cádiz",
+   "visita": "Sporting de Gijón"
   },
   {
-   "local": "Barcelona",
-   "visita": "Manchester City"
+   "local": "FC Andorra",
+   "visita": "Tenerife"
   },
   {
-   "local": "Manchester United",
-   "visita": "Leipzig"
+   "local": "Liverpool",
+   "visita": "Bournemouth"
   },
   {
-   "local": "Betis",
-   "visita": "Como"
+   "local": "Gent",
+   "visita": "Sk Brann"
   },
   {
-   "local": "Arsenal",
-   "visita": "Real Madrid"
+   "local": "Panathinaikos",
+   "visita": "Brighton"
   },
   {
-   "local": "Borussia Dortmund",
-   "visita": "Internazionale"
+   "local": "Napoli",
+   "visita": "Fiorentina"
   },
   {
-   "local": "LASK",
-   "visita": "Fenerbahce"
+   "local": "Bayern Munich Femenil",
+   "visita": "Barcelona Femenil"
   },
   {
-   "local": "PSV",
-   "visita": "Atlético de Madrid"
+   "local": "Roma Femenil",
+   "visita": "Real Madrid Femenil"
   }
  ]
 }
