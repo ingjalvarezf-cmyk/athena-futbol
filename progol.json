@@ -9,95 +9,95 @@
  },
  "presupuesto_por_quiniela": 120,
  "presupuesto_revancha": 40,
- "concurso": 2363,
- "cierre": "2026-12-14",
+ "concurso": 2364,
+ "cierre": "2026-12-21",
  "fuente": "Guía oficial de la Lotería Nacional",
  "partidos": [
   {
-   "local": "Guadalajara",
-   "visita": "Cruz Azul"
+   "local": "Jornada 17 de la Liga En España. Valencia",
+   "visita": "Espanyol"
   },
   {
-   "local": "Levante",
-   "visita": "Alavés"
+   "local": "Osasuna",
+   "visita": "Villarreal"
   },
   {
-   "local": "Deportivo la Coruña",
-   "visita": "Athletic Club"
+   "local": "Athletic Club",
+   "visita": "Betis"
   },
   {
-   "local": "Fulham",
-   "visita": "Brentford"
+   "local": "Nottingham Forest",
+   "visita": "Everton"
   },
   {
-   "local": "Sunderland",
-   "visita": "Nottingham Forest"
+   "local": "AC Milan",
+   "visita": "Como"
   },
   {
-   "local": "Lecce",
-   "visita": "Sassuolo"
+   "local": "Roma",
+   "visita": "Juventus"
   },
   {
-   "local": "Lazio",
-   "visita": "Roma"
+   "local": "Fiorentina",
+   "visita": "Bologna"
   },
   {
-   "local": "Napoli",
-   "visita": "AC Milan"
+   "local": "Atalanta",
+   "visita": "Napoli"
   },
   {
-   "local": "Lorient",
-   "visita": "Lille"
+   "local": "Leipzig",
+   "visita": "Borussia Dortmund"
   },
   {
-   "local": "Lyon",
-   "visita": "Marseille"
+   "local": "Union Berlín",
+   "visita": "Hoffenheim"
   },
   {
-   "local": "River Plate",
-   "visita": "Rosario Central"
+   "local": "Standard Lieja",
+   "visita": "Anderlecht"
   },
   {
-   "local": "Casa Pia",
-   "visita": "CD Nacional"
+   "local": "Union Sg",
+   "visita": "Brujas"
   },
   {
-   "local": "PAOK",
-   "visita": "Panathinaikos"
+   "local": "Alverca",
+   "visita": "Gil Vicente"
   },
   {
-   "local": "Beveren",
-   "visita": "Cercle Brugge"
+   "local": "Volos",
+   "visita": "Levadiakos"
   }
  ],
  "revancha": [
   {
-   "local": "Monterrey Femenil",
-   "visita": "Guadalajara Femenil"
+   "local": "Getafe",
+   "visita": "Levante"
   },
   {
-   "local": "Werder Bremen",
-   "visita": "Bayer Leverkusen"
-  },
-  {
-   "local": "Ipswich",
+   "local": "Brentford",
    "visita": "Newcastle"
   },
   {
-   "local": "Manchester City",
-   "visita": "Chelsea"
+   "local": "Liverpool",
+   "visita": "Tottenham Hotspur"
   },
   {
-   "local": "Coventry",
+   "local": "Chelsea",
    "visita": "Aston Villa"
   },
   {
-   "local": "Crystal Palace",
-   "visita": "Manchester United"
+   "local": "Torino",
+   "visita": "Cagliari"
   },
   {
-   "local": "Rennes",
-   "visita": "Monaco"
+   "local": "Elversberg",
+   "visita": "Hamburgo"
+  },
+  {
+   "local": "Jornada 17 de la Eredivisie. Feyenoord",
+   "visita": "Twente"
   }
  ]
 }
