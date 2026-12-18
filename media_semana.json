@@ -1,45 +1,45 @@
 {
  "_instrucciones": "Edita este archivo cada semana desde GitHub (lápiz) con la quiniela de Progol Media Semana: 'concurso', 'cierre' (fecha del último partido, AAAA-MM-DD) y los 9 'partidos' (local y visita). Opcional: 'momios' [L,E,V], 'resultado' (L/E/V), 'presupuesto_por_quiniela' (pesos por quiniela para dobles/triples; 120 = 8 combinaciones).",
  "presupuesto_por_quiniela": 120,
- "concurso": 826,
+ "concurso": 827,
  "cierre": null,
  "fuente": "Guía oficial de la Lotería Nacional",
  "partidos": [
   {
-   "local": "Crystal Palace",
-   "visita": "Sunderland"
+   "local": "América Femenil",
+   "visita": "Monterrey Femenil"
   },
   {
-   "local": "Cádiz",
-   "visita": "Sporting de Gijón"
+   "local": "Internazionale",
+   "visita": "Lazio"
   },
   {
-   "local": "FC Andorra",
-   "visita": "Tenerife"
+   "local": "Olympiacos",
+   "visita": "AEK Atenas"
   },
   {
-   "local": "Liverpool",
-   "visita": "Bournemouth"
+   "local": "Kifisia",
+   "visita": "Kalamata"
   },
   {
-   "local": "Gent",
-   "visita": "Sk Brann"
+   "local": "Ofi",
+   "visita": "Asteras"
   },
   {
-   "local": "Panathinaikos",
-   "visita": "Brighton"
+   "local": "Sivasspor",
+   "visita": "Samsunspor"
   },
   {
-   "local": "Napoli",
-   "visita": "Fiorentina"
+   "local": "Karagumruk",
+   "visita": "Rizespor"
   },
   {
-   "local": "Bayern Munich Femenil",
-   "visita": "Barcelona Femenil"
+   "local": "Hiroshima",
+   "visita": "Gamba Osaka"
   },
   {
-   "local": "Roma Femenil",
-   "visita": "Real Madrid Femenil"
+   "local": "Yokohama",
+   "visita": "Yokohama Marinos"
   }
  ]
 }
