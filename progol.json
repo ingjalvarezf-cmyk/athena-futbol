@@ -9,95 +9,95 @@
  },
  "presupuesto_por_quiniela": 120,
  "presupuesto_revancha": 40,
- "concurso": 2364,
- "cierre": "2026-12-21",
+ "concurso": 2365,
+ "cierre": "2026-12-28",
  "fuente": "Guía oficial de la Lotería Nacional",
  "partidos": [
   {
-   "local": "Jornada 17 de la Liga En España. Valencia",
-   "visita": "Espanyol"
+   "local": "Aston Villa",
+   "visita": "Leeds"
   },
   {
-   "local": "Osasuna",
-   "visita": "Villarreal"
+   "local": "Fulham",
+   "visita": "Brighton"
   },
   {
-   "local": "Athletic Club",
-   "visita": "Betis"
+   "local": "Newcastle",
+   "visita": "Manchester City"
   },
   {
-   "local": "Nottingham Forest",
-   "visita": "Everton"
+   "local": "Sheffield United",
+   "visita": "Middlesbrough"
   },
   {
-   "local": "AC Milan",
-   "visita": "Como"
+   "local": "Blackburn",
+   "visita": "Birmingham"
   },
   {
-   "local": "Roma",
-   "visita": "Juventus"
+   "local": "Charlton",
+   "visita": "Southampton"
   },
   {
-   "local": "Fiorentina",
-   "visita": "Bologna"
+   "local": "Preston",
+   "visita": "Derby"
   },
   {
-   "local": "Atalanta",
-   "visita": "Napoli"
-  },
-  {
-   "local": "Leipzig",
-   "visita": "Borussia Dortmund"
-  },
-  {
-   "local": "Union Berlín",
-   "visita": "Hoffenheim"
+   "local": "La Louviere",
+   "visita": "Beveren"
   },
   {
    "local": "Standard Lieja",
-   "visita": "Anderlecht"
+   "visita": "Union Sg"
   },
   {
-   "local": "Union Sg",
-   "visita": "Brujas"
+   "local": "Falkirk",
+   "visita": "Dundee United"
   },
   {
-   "local": "Alverca",
-   "visita": "Gil Vicente"
+   "local": "Gil Vicente",
+   "visita": "Arouca"
   },
   {
-   "local": "Volos",
-   "visita": "Levadiakos"
+   "local": "Modena",
+   "visita": "Palermo"
+  },
+  {
+   "local": "Cremonese",
+   "visita": "Ascoli"
+  },
+  {
+   "local": "Entella",
+   "visita": "Benevento"
   }
  ],
  "revancha": [
   {
-   "local": "Getafe",
-   "visita": "Levante"
+   "local": "Ipswich",
+   "visita": "Brentford"
   },
   {
-   "local": "Brentford",
-   "visita": "Newcastle"
+   "local": "Tottenham Hotspur",
+   "visita": "Bournemouth"
   },
   {
-   "local": "Liverpool",
-   "visita": "Tottenham Hotspur"
+   "local": "Hull",
+   "visita": "Liverpool"
   },
   {
-   "local": "Chelsea",
-   "visita": "Aston Villa"
+   "local": "Coventry",
+   "visita": "Chelsea"
   },
   {
-   "local": "Torino",
-   "visita": "Cagliari"
+   "local": "Manchester United",
+   "visita": "Nottingham Forest"
   },
   {
-   "local": "Elversberg",
-   "visita": "Hamburgo"
+   "local": "West Ham",
+   "visita": "Norwich"
   },
   {
-   "local": "Jornada 17 de la Eredivisie. Feyenoord",
-   "visita": "Twente"
+   "local": "Maritimo",
+   "visita": "Braga"
   }
  ]
 }
