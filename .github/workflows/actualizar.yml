@@ -24,9 +24,9 @@ jobs:
       AUTO_LADDER: "false"
       DB_PATH: data/futbol.db
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -64,7 +64,8 @@ jobs:
 
       - name: Recalibrar (una vez al día, madrugada en México)
         run: |
-          if [ "$(date -u +%H)" = "10" ]; then python manage.py backtest > /dev/null; echo "recalibrado"; fi
+          H=$(date -u +%H)
+          if [ "$H" -ge 9 ] && [ "$H" -le 20 ]; then python manage.py backtest --diario > /tmp/bt.log && tail -c 300 /tmp/bt.log; fi
 
       - name: Generar sitio
         run: python manage.py export site
