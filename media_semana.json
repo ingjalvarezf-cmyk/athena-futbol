@@ -2,7 +2,7 @@
  "_instrucciones": "Edita este archivo cada semana desde GitHub (lápiz) con la quiniela de Progol Media Semana: 'concurso', 'cierre' (fecha del último partido, AAAA-MM-DD) y los 9 'partidos' (local y visita). Opcional: 'momios' [L,E,V], 'resultado' (L/E/V), 'presupuesto_por_quiniela' (pesos por quiniela para dobles/triples; 120 = 8 combinaciones).",
  "presupuesto_por_quiniela": 120,
  "concurso": 827,
- "cierre": null,
+ "cierre": "2026-12-24",
  "fuente": "Guía oficial de la Lotería Nacional",
  "partidos": [
   {
