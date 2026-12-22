@@ -16,6 +16,7 @@ Optimización exacta (enumera los 4.8 millones de resultados posibles de la jorn
 """
 import itertools
 import json
+import logging
 import math
 from pathlib import Path
 
@@ -23,6 +24,8 @@ import numpy as np
 
 from . import config, consensus, db, features
 from .teams import similarity
+
+log = logging.getLogger("progol")
 
 OUT = ["L", "E", "V"]
 PRICE = 15.0
@@ -101,7 +104,16 @@ def auto_odds(con, coupon, rows):
         return {}
     key = f"progol_odds:{coupon.get('concurso')}"
     cache = db.get_meta(con, key) or {}
-    todo = [r for r in rows if r["fuente"] == "sin datos" and str(r["n"]) not in cache]
+    # los partidos no encontrados se vuelven a buscar cada 6 h (listar eventos no gasta créditos):
+    # las casas publican los momios pocos días antes del partido
+    miss_key = f"progol_miss:{coupon.get('concurso')}"
+    miss = db.get_meta(con, miss_key) or {}
+    now = dt.datetime.now(dt.timezone.utc)
+    def _retry(n):
+        t = miss.get(n)
+        return t is None or (now - dt.datetime.fromisoformat(t)).total_seconds() > 6 * 3600
+    todo = [r for r in rows if r["fuente"] == "sin datos"
+            and (str(r["n"]) not in cache or (cache[str(r["n"])] is None and _retry(str(r["n"]))))]
     if not todo:
         return cache
     base = "https://api.the-odds-api.com/v4/sports"
@@ -112,8 +124,8 @@ def auto_odds(con, coupon, rows):
     soccer = [x["key"] for x in sports if isinstance(x, dict) and x.get("group") == "Soccer"
               and x.get("active") and not x.get("has_outrights")]
     around = dt.date.fromisoformat(coupon.get("cierre") or features.today_str())
-    t0 = (around - dt.timedelta(days=6)).isoformat() + "T00:00:00Z"
-    t1 = (around + dt.timedelta(days=2)).isoformat() + "T23:59:59Z"
+    t0 = (around - dt.timedelta(days=7)).isoformat() + "T00:00:00Z"
+    t1 = (around + dt.timedelta(days=3)).isoformat() + "T23:59:59Z"
     events = []
     for sk in soccer:
         try:
@@ -131,6 +143,7 @@ def auto_odds(con, coupon, rows):
                 best, score = (sk, e), sh + sa
         if not best:
             cache[str(row["n"])] = None
+            miss[str(row["n"])] = now.isoformat()
             continue
         if remaining(con) - 1 < config.ODDS_MIN_REMAINING:
             break
@@ -155,6 +168,7 @@ def auto_odds(con, coupon, rows):
                                 "casas": len(probs), "sport": sk, "event_id": e["id"], "home_team": e["home_team"],
                                 "away_team": e["away_team"], "commence": e.get("commence_time")} if probs else None
     db.set_meta(con, key, cache)
+    db.set_meta(con, miss_key, miss)
     return cache
 
 
@@ -405,7 +419,9 @@ def validate(kind, n, tickets, res):
     return done, out
 
 
-def solve(con, kind, coupon, partidos, budget=None, prizes=None, ks=(3, 4)):
+def solve(con, kind, coupon, partidos, budget=None, prizes=None, ks=(3, 4), final=False, keep=False):
+    """final=True: el concurso ya pasó; se valida y se guarda en el historial con los
+    resultados que se conozcan aunque falte alguno."""
     price, default_prizes, default_budget = GAMES[kind]
     prizes = {int(k): float(v) for k, v in (prizes or default_prizes).items()}
     max_combos = max(1, int(float(budget or default_budget) // price))
@@ -425,13 +441,16 @@ def solve(con, kind, coupon, partidos, budget=None, prizes=None, ks=(3, 4)):
     res = _results(rows)
     started = any(x is not None for x in res) or any(r.get("status") in ("in", "post") for r in rows)
     ck = json.dumps([P.round(3).tolist(), max_combos, prizes, max(ks)])
-    cached = db.get_meta(con, f"progol_cache:{kind}")
+    cached = db.get_meta(con, f"progol_cache:{concurso}")
+    if not cached:                                   # formato anterior (una caché por tipo de juego)
+        old = db.get_meta(con, f"progol_cache:{kind}")
+        cached = old if old and old.get("concurso") == concurso else None
     space = Space(P)
     if cached and (cached.get("key") == ck or (started and cached.get("concurso") == concurso)):
         tickets = [[tuple(x) for x in t] for t in cached["tickets"]]   # al iniciar el concurso los boletos se congelan
     else:
         tickets = optimize_portfolio(P, max(ks), prizes, space, max_combos)
-        db.set_meta(con, f"progol_cache:{kind}", {"key": ck, "concurso": concurso,
+        db.set_meta(con, f"progol_cache:{concurso}", {"key": ck, "concurso": concurso,
                                                   "tickets": [[list(x) for x in t] for t in tickets]})
     out = {"tipo": kind, "concurso": coupon.get("concurso"), "cierre": coupon.get("cierre"), "partidos": rows,
            "precio": price, "presupuesto_por_quiniela": max_combos * price, "estrategias": [],
@@ -448,9 +467,11 @@ def solve(con, kind, coupon, partidos, budget=None, prizes=None, ks=(3, 4)):
         out["resultados"] = [OUT[x] if x is not None else None for x in res]
         out["validado"] = done
         out["resultados_conocidos"] = sum(1 for x in res if x is not None)
-    if done:
+    if final and val:
+        done = True
+    if done or (keep and val):          # keep: concurso anterior, se guarda aunque vaya a medias
         hist = {"tipo": kind, "concurso": coupon.get("concurso"), "cierre": coupon.get("cierre"),
-                "resultados": out["resultados"], "partidos": [f"{r['local']} vs {r['visita']}" for r in rows],
+                "resultados": out["resultados"], "completo": out.get("resultados_conocidos") == len(rows), "partidos": [f"{r['local']} vs {r['visita']}" for r in rows],
                 "boletos": [{"marcas": describe(t, price)["marcas"], "costo": describe(t, price)["costo"], **v}
                             for t, v in zip(tickets, val)]}
         db.set_meta(con, f"hist:{concurso}", hist)
@@ -459,9 +480,45 @@ def solve(con, kind, coupon, partidos, budget=None, prizes=None, ks=(3, 4)):
     return out
 
 
+def _rotate(con, kind, coupon):
+    """Si la guía oficial ya trae un concurso nuevo, el anterior se guarda para seguir
+    validándolo hasta que terminen sus partidos."""
+    cur = db.get_meta(con, f"coupon_cur:{kind}")
+    if cur and coupon and cur.get("concurso") != coupon.get("concurso"):
+        db.set_meta(con, f"coupon_prev:{kind}", cur)
+    if coupon:
+        db.set_meta(con, f"coupon_cur:{kind}", coupon)
+
+
+def _finish_prev(con, kind, run):
+    import datetime as dt
+    prev = db.get_meta(con, f"coupon_prev:{kind}")
+    if not prev:
+        return
+    end = prev.get("cierre") or features.today_str()
+    expired = dt.date.fromisoformat(features.today_str()) > dt.date.fromisoformat(end) + dt.timedelta(days=4)
+    try:
+        outs = run(prev, expired)
+    except Exception as e:  # noqa: BLE001
+        log.warning("concurso anterior %s: %s", kind, e)
+        outs = []
+    if expired or (outs and all(o and o.get("validado") for o in outs)):
+        con.execute("DELETE FROM meta WHERE k=?", (f"coupon_prev:{kind}",))
+
+
 def build(con, coupon=None):
     """Progol (14) + Revancha (7) desde progol.json y Media Semana (9) desde media_semana.json."""
     coupon = coupon or load_coupon()
+
+    def run(cp, final=False):        # final=None: concurso vigente (no se guarda a medias)
+        res = [solve(con, "progol", cp, cp["partidos"], cp.get("presupuesto_por_quiniela"), cp.get("premios"),
+                     final=final, keep=final is not None)]
+        if cp.get("revancha"):
+            res.append(solve(con, "revancha", cp, cp["revancha"], cp.get("presupuesto_revancha"),
+                             final=final, keep=final is not None))
+        return res
+    _rotate(con, "progol", coupon)
+    _finish_prev(con, "progol", run)
     out = {}
     if coupon and coupon.get("partidos"):
         out = solve(con, "progol", coupon, coupon["partidos"], coupon.get("presupuesto_por_quiniela"), coupon.get("premios"))
@@ -472,6 +529,10 @@ def build(con, coupon=None):
 
 def build_media(con, coupon=None):
     coupon = coupon or load_coupon(config.BASE_DIR / "media_semana.json")
+    _rotate(con, "media_semana", coupon)
+    _finish_prev(con, "media_semana", lambda cp, final=False: [solve(
+        con, "media_semana", cp, cp["partidos"], cp.get("presupuesto_por_quiniela"), cp.get("premios"),
+        final=final, keep=True)])
     if not coupon or not coupon.get("partidos"):
         return None
     return solve(con, "media_semana", coupon, coupon["partidos"], coupon.get("presupuesto_por_quiniela"), coupon.get("premios"))

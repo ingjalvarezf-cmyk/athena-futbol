@@ -431,7 +431,7 @@ function renderProgol(){
 }
 function renderHist(elId,tipos){
   const H=(S.quiniela_hist||[]).filter(h=>h&&tipos.includes(h.tipo));
-  $('#'+elId).innerHTML=H.length?`<div class="card"><h2 style="font-size:24px">Historial de validaciones</h2>${H.map(h=>`<details style="border-top:1px solid var(--line)"><summary><b>${h.tipo==='progol'?'Progol':h.tipo==='revancha'?'Revancha':'Media semana'} · concurso ${esc(h.concurso)}</b>&nbsp;<span class="small muted">${esc(h.cierre||'')} · resultado ${esc((h.resultados||[]).join(''))}</span></summary>
+  $('#'+elId).innerHTML=H.length?`<div class="card"><h2 style="font-size:24px">Historial de validaciones</h2>${H.map(h=>`<details style="border-top:1px solid var(--line)"><summary><b>${h.tipo==='progol'?'Progol':h.tipo==='revancha'?'Revancha':'Media semana'} · concurso ${esc(h.concurso)}</b>&nbsp;<span class="small muted">${esc(h.cierre||'')} · resultado ${esc((h.resultados||[]).map(x=>x||'·').join(''))}${h.completo===false?' · <b>en validación</b> (faltan resultados)':''}</span></summary>
     <div class="small">${h.boletos.map((b,i)=>`<p>Quiniela ${i+1} (${esc(b.marcas.map(m=>m.join('')).join(' '))}, $${b.costo}): <b>${esc(b.estado)}</b></p>`).join('')}</div></details>`).join('')}</div>`:'';
 }
 function bindProgol(){document.querySelectorAll('button[data-q]').forEach(b=>b.addEventListener('click',()=>{QSTATE[b.dataset.q]=+b.dataset.k;renderProgol();bindProgol()}))}

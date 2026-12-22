@@ -92,11 +92,21 @@ def parse(text, expected):
         blocks.append(cur)
     ok = [len(b) for b in blocks] == expected and all(p["local"] and p["visita"] for b in blocks for p in b)
     cierre = None
-    mc = re.search(r"CIERRE DE VENTA\s*\n?\s*\w+\s+(\d{1,2})\s+de\s+(\w+)", text, re.I)
-    if mc and mc.group(2).lower() in MESES:
-        y = re.search(r"DE (20\d\d)", text)
-        year = int(y.group(1)) if y else dt.date.today().year
-        cierre = dt.date(year, MESES[mc.group(2).lower()], int(mc.group(1)))
+    # "CIERRE DE VENTA\nMartes, 22 de diciembre," / "Martes 8 de diciembre," ... La guía a veces trae
+    # restos de plantillas viejas: se toma la fecha más cercana a hoy.
+    today = dt.date.today()
+    y = re.search(r"DE (20\d\d)", text)
+    cands = []
+    for mc in re.finditer(r"CIERRE DE VENTA[\s\S]{0,60}?(\d{1,2})\s+de\s+([a-záéíóú]+)", text, re.I):
+        if mc.group(2).lower() not in MESES:
+            continue
+        for year in ({int(y.group(1))} if y else set()) | {today.year - 1, today.year, today.year + 1}:
+            try:
+                cands.append(dt.date(year, MESES[mc.group(2).lower()], int(mc.group(1))))
+            except ValueError:
+                pass
+    if cands:
+        cierre = min(cands, key=lambda d: abs((d - today).days) + (0 if not y or d.year == int(y.group(1)) else 400))
     return {"concurso": concurso, "bloques": blocks, "valido": ok, "cierre_venta": cierre.isoformat() if cierre else None}
 
 
@@ -122,10 +132,14 @@ def update(kind, text=None, path=None):
     cur = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     if cur.get("bloquear_importacion"):
         return f"{kind}: importación desactivada en el archivo"
-    if cur.get("concurso") == res["concurso"] and not any("EJEMPLO" in p.get("local", "") for p in cur.get("partidos", [])):
-        return f"{kind}: concurso {res['concurso']} ya cargado"
     extra = 3 if kind == "progol" else 2          # los partidos terminan unos días después del cierre de venta
     cierre = (dt.date.fromisoformat(res["cierre_venta"]) + dt.timedelta(days=extra)).isoformat() if res["cierre_venta"] else None
+    if cur.get("concurso") == res["concurso"] and not any("EJEMPLO" in p.get("local", "") for p in cur.get("partidos", [])):
+        if cierre and not cur.get("cierre"):        # completa la fecha si antes no se pudo leer
+            cur["cierre"] = cierre
+            path.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")
+            return f"{kind}: concurso {res['concurso']}: fecha de cierre completada ({cierre})"
+        return f"{kind}: concurso {res['concurso']} ya cargado"
     new = {k: v for k, v in cur.items() if k.startswith("_") or k.startswith("presupuesto") or k == "premios"}
     new.update({"concurso": res["concurso"], "cierre": cierre, "fuente": "Guía oficial de la Lotería Nacional",
                 "partidos": res["bloques"][0]})
