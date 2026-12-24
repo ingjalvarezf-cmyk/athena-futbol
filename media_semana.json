@@ -1,45 +1,45 @@
 {
  "_instrucciones": "Edita este archivo cada semana desde GitHub (lápiz) con la quiniela de Progol Media Semana: 'concurso', 'cierre' (fecha del último partido, AAAA-MM-DD) y los 9 'partidos' (local y visita). Opcional: 'momios' [L,E,V], 'resultado' (L/E/V), 'presupuesto_por_quiniela' (pesos por quiniela para dobles/triples; 120 = 8 combinaciones).",
  "presupuesto_por_quiniela": 120,
- "concurso": 827,
- "cierre": "2026-12-24",
+ "concurso": 828,
+ "cierre": "2026-12-31",
  "fuente": "Guía oficial de la Lotería Nacional",
  "partidos": [
   {
-   "local": "América Femenil",
-   "visita": "Monterrey Femenil"
+   "local": "Hull",
+   "visita": "Leeds"
   },
   {
-   "local": "Internazionale",
-   "visita": "Lazio"
+   "local": "Tottenham Hotspur",
+   "visita": "Brighton"
   },
   {
-   "local": "Olympiacos",
-   "visita": "AEK Atenas"
+   "local": "Everton",
+   "visita": "Manchester City"
   },
   {
-   "local": "Kifisia",
-   "visita": "Kalamata"
+   "local": "Coventry",
+   "visita": "Brentford"
   },
   {
-   "local": "Ofi",
-   "visita": "Asteras"
+   "local": "Crystal Palace",
+   "visita": "Bournemouth"
   },
   {
-   "local": "Sivasspor",
-   "visita": "Samsunspor"
+   "local": "Aston Villa",
+   "visita": "Liverpool"
   },
   {
-   "local": "Karagumruk",
-   "visita": "Rizespor"
+   "local": "Benfica",
+   "visita": "Sporting CP"
   },
   {
-   "local": "Hiroshima",
-   "visita": "Gamba Osaka"
+   "local": "Aberdeen",
+   "visita": "Motherwell"
   },
   {
-   "local": "Yokohama",
-   "visita": "Yokohama Marinos"
+   "local": "Kilmarnock",
+   "visita": "Falkirk"
   }
  ]
 }
