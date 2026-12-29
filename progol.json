@@ -9,95 +9,95 @@
  },
  "presupuesto_por_quiniela": 120,
  "presupuesto_revancha": 40,
- "concurso": 2365,
- "cierre": "2026-12-28",
+ "concurso": 2366,
+ "cierre": "2026-01-04",
  "fuente": "Guía oficial de la Lotería Nacional",
  "partidos": [
   {
-   "local": "Aston Villa",
-   "visita": "Leeds"
+   "local": "Jornada 18 de la Liga En España. Levante",
+   "visita": "Valencia"
   },
   {
-   "local": "Fulham",
-   "visita": "Brighton"
+   "local": "Villarreal",
+   "visita": "Sevilla"
   },
   {
-   "local": "Newcastle",
-   "visita": "Manchester City"
+   "local": "Málaga",
+   "visita": "Elche"
   },
   {
-   "local": "Sheffield United",
-   "visita": "Middlesbrough"
+   "local": "Sunderland",
+   "visita": "Hull"
   },
   {
-   "local": "Blackburn",
-   "visita": "Birmingham"
+   "local": "Bournemouth",
+   "visita": "Aston Villa"
   },
   {
-   "local": "Charlton",
-   "visita": "Southampton"
+   "local": "Cagliari",
+   "visita": "Génova"
   },
   {
-   "local": "Preston",
-   "visita": "Derby"
+   "local": "Bologna",
+   "visita": "Juventus"
   },
   {
-   "local": "La Louviere",
-   "visita": "Beveren"
+   "local": "Brest",
+   "visita": "Marseille"
   },
   {
-   "local": "Standard Lieja",
-   "visita": "Union Sg"
-  },
-  {
-   "local": "Falkirk",
+   "local": "Dundee FC",
    "visita": "Dundee United"
   },
   {
-   "local": "Gil Vicente",
-   "visita": "Arouca"
+   "local": "Rangers",
+   "visita": "Celtic"
   },
   {
-   "local": "Modena",
-   "visita": "Palermo"
+   "local": "Moreirense",
+   "visita": "Académico"
   },
   {
-   "local": "Cremonese",
-   "visita": "Ascoli"
+   "local": "Estoril",
+   "visita": "Marítimo"
   },
   {
-   "local": "Entella",
-   "visita": "Benevento"
+   "local": "Cádiz",
+   "visita": "Albacete"
+  },
+  {
+   "local": "Real Oviedo",
+   "visita": "Castellón"
   }
  ],
  "revancha": [
   {
-   "local": "Ipswich",
-   "visita": "Brentford"
+   "local": "Rayo Vallecano",
+   "visita": "Atlético de Madrid"
   },
   {
-   "local": "Tottenham Hotspur",
-   "visita": "Bournemouth"
+   "local": "Racing de Santander",
+   "visita": "Athletic Club"
   },
   {
-   "local": "Hull",
-   "visita": "Liverpool"
+   "local": "Celta",
+   "visita": "Deportivo la Coruña"
   },
   {
-   "local": "Coventry",
-   "visita": "Chelsea"
+   "local": "Brighton",
+   "visita": "Manchester United"
   },
   {
-   "local": "Manchester United",
-   "visita": "Nottingham Forest"
+   "local": "Chelsea",
+   "visita": "Newcastle"
   },
   {
-   "local": "West Ham",
-   "visita": "Norwich"
+   "local": "Manchester City",
+   "visita": "Tottenham Hotspur"
   },
   {
-   "local": "Maritimo",
-   "visita": "Braga"
+   "local": "Udinese",
+   "visita": "Atalanta"
   }
  ]
 }
