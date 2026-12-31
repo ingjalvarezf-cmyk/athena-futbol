@@ -1,45 +1,45 @@
 {
  "_instrucciones": "Edita este archivo cada semana desde GitHub (lápiz) con la quiniela de Progol Media Semana: 'concurso', 'cierre' (fecha del último partido, AAAA-MM-DD) y los 9 'partidos' (local y visita). Opcional: 'momios' [L,E,V], 'resultado' (L/E/V), 'presupuesto_por_quiniela' (pesos por quiniela para dobles/triples; 120 = 8 combinaciones).",
  "presupuesto_por_quiniela": 120,
- "concurso": 828,
- "cierre": "2026-12-31",
+ "concurso": 829,
+ "cierre": "2027-01-07",
  "fuente": "Guía oficial de la Lotería Nacional",
  "partidos": [
   {
-   "local": "Hull",
-   "visita": "Leeds"
-  },
-  {
-   "local": "Tottenham Hotspur",
-   "visita": "Brighton"
-  },
-  {
    "local": "Everton",
+   "visita": "Aston Villa"
+  },
+  {
+   "local": "Nottingham Forest",
+   "visita": "Hull"
+  },
+  {
+   "local": "Ipswich",
+   "visita": "Coventry"
+  },
+  {
+   "local": "Leeds",
    "visita": "Manchester City"
   },
   {
-   "local": "Coventry",
-   "visita": "Brentford"
+   "local": "Manchester United",
+   "visita": "Newcastle"
   },
   {
-   "local": "Crystal Palace",
-   "visita": "Bournemouth"
+   "local": "Frosinone",
+   "visita": "Bologna"
   },
   {
-   "local": "Aston Villa",
-   "visita": "Liverpool"
+   "local": "Lazio",
+   "visita": "Internazionale"
   },
   {
-   "local": "Benfica",
-   "visita": "Sporting CP"
+   "local": "Tenerife",
+   "visita": "Sevilla"
   },
   {
-   "local": "Aberdeen",
-   "visita": "Motherwell"
-  },
-  {
-   "local": "Kilmarnock",
-   "visita": "Falkirk"
+   "local": "Valencia",
+   "visita": "Alavés"
   }
  ]
 }
